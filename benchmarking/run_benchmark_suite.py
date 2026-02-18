@@ -70,7 +70,7 @@ def parse_time_output(stderr: str) -> dict[str, Any]:
     return metrics
 
 def run_single_benchmark(
-    n: int, k: int, p: float, solver: str, temp_dir: Path
+    n: int, k: int, p: float, solver: str, temp_dir: Path, log_file: Path | None = None
 ) -> dict[str, Any]:
     """
     Execute a single benchmark with GNU time wrapper.
@@ -122,6 +122,17 @@ def run_single_benchmark(
         )
 
         result["exit_code"] = process.returncode
+
+        if log_file is not None:
+            with log_file.open("a") as f:
+                f.write(f"=== solver={solver} p={p} ===\n")
+                if process.stdout:
+                    f.write("--- stdout ---\n")
+                    f.write(process.stdout)
+                if process.stderr:
+                    f.write("--- stderr ---\n")
+                    f.write(process.stderr)
+                f.write("\n")
 
         # GNU time writes to stderr
         if process.stderr:
@@ -176,6 +187,7 @@ def run_benchmark_suite(
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     output_file = output_dir / f"benchmark_{timestamp}.csv"
+    log_file = output_dir / f"benchmark_{timestamp}.log"
 
     results = []
 
@@ -191,6 +203,7 @@ def run_benchmark_suite(
             p=p,
             solver=solver,
             temp_dir=temp_dir,
+            log_file=log_file,
         )
 
         result["timestamp"] = run_timestamp
@@ -228,6 +241,7 @@ def run_benchmark_suite(
 
     print(f"Benchmark suite completed!")
     print(f"Results saved to: {output_file}")
+    print(f"Logs saved to: {log_file}")
 
     # Print summary statistics
     df = pl.DataFrame(results)
