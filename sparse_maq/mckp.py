@@ -75,8 +75,8 @@ class Solver:
             print(f"  table size: {table.nbytes/1024**3:.2f} GB")
             t_last = t_current
 
-        # cast from large_list to list and combine the chunks so everything is contiguous in memory
-        treatment_id_arrays = table.column("treatment_id").cast(pa.list_(pa.string())).combine_chunks()
+        # combine chunks so everything is contiguous in memory
+        treatment_id_arrays = table.column("treatment_id").cast(pa.large_list(pa.large_string())).combine_chunks()
         reward_arrays = table.column("reward").cast(pa.list_(pa.float64())).combine_chunks()
         cost_arrays = table.column("cost").cast(pa.list_(pa.float64())).combine_chunks()
 

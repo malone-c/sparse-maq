@@ -52,7 +52,7 @@ table = pl.DataFrame({
 
 budget_constraint = 50
 
-print("Python ListArray:", treatment_ids)
+print("Python LargeListArray:", treatment_ids)
 print("\nC++ Analysis:")
 
 solver = sparse_maq.Solver()

@@ -2,9 +2,9 @@ import cython
 from libcpp cimport bool
 from libcpp.string cimport string
 from libcpp.vector cimport vector
-from libc.stdint cimport uint32_t
+from libc.stdint cimport uint32_t, int64_t
 from libcpp.memory cimport shared_ptr, static_pointer_cast
-from pyarrow.lib cimport ListArray, CArray, CStringArray, CDoubleArray, CListArray, pyarrow_unwrap_array
+from pyarrow.lib cimport LargeListArray, ListArray, CArray, CLargeStringArray, CDoubleArray, CLargeListArray, CListArray, pyarrow_unwrap_array
 import numpy as np
 import time
 import os
@@ -13,7 +13,7 @@ import os
 from sparse_maq.mckpdefs cimport vector, string, solution_path, solver_output, run
 
 cpdef solver_cpp(
-    ListArray treatment_id_lists,
+    LargeListArray treatment_id_lists,
     ListArray reward_lists,
     ListArray cost_lists,
     double budget,
@@ -26,12 +26,12 @@ cpdef solver_cpp(
         t0 = time.perf_counter()
 
     # Unwrap arrays and cast to list arrays in one step
-    cdef shared_ptr[CListArray] treatment_id_list_array = static_pointer_cast[CListArray, CArray](pyarrow_unwrap_array(treatment_id_lists))
+    cdef shared_ptr[CLargeListArray] treatment_id_list_array = static_pointer_cast[CLargeListArray, CArray](pyarrow_unwrap_array(treatment_id_lists))
     cdef shared_ptr[CListArray] reward_list_array = static_pointer_cast[CListArray, CArray](pyarrow_unwrap_array(reward_lists))
     cdef shared_ptr[CListArray] cost_list_array = static_pointer_cast[CListArray, CArray](pyarrow_unwrap_array(cost_lists))
 
     # Extract values and cast to appropriate types
-    cdef shared_ptr[CStringArray] treatment_ids = static_pointer_cast[CStringArray, CArray](treatment_id_list_array.get().values())
+    cdef shared_ptr[CLargeStringArray] treatment_ids = static_pointer_cast[CLargeStringArray, CArray](treatment_id_list_array.get().values())
     cdef shared_ptr[CDoubleArray] rewards = static_pointer_cast[CDoubleArray, CArray](reward_list_array.get().values())
     cdef shared_ptr[CDoubleArray] costs = static_pointer_cast[CDoubleArray, CArray](cost_list_array.get().values())
 
@@ -51,7 +51,7 @@ cpdef solver_cpp(
         t2 = time.perf_counter()
         print(f"  Cython: Vector resize: {t2-t1:.2f}s")
 
-    cdef int i, j, offset, length
+    cdef int64_t i, j, offset, length
 
     for i in range(treatment_id_list_array.get().length()):
         offset = treatment_id_list_array.get().value_offset(i) # start
